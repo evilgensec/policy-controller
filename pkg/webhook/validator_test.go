@@ -25,7 +25,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -38,7 +37,6 @@ import (
 	"github.com/google/go-containerregistry/pkg/authn/k8schain"
 	"github.com/google/go-containerregistry/pkg/name"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
-	v1types "github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/sigstore/cosign/v3/pkg/cosign"
 	"github.com/sigstore/cosign/v3/pkg/cosign/bundle"
 	"github.com/sigstore/cosign/v3/pkg/oci"
@@ -3995,18 +3993,6 @@ func TestValidAttestationsOCI11Enabled_DISABLED(t *testing.T) {
 		return mockManifest, nil
 	}
 
-	// Create a mock signed image with DSSE envelope
-	dsseContent := []byte(`{"payload":"eyJmb28iOiJiYXIifQ==","signatures":[{"sig":"c2lnbmF0dXJl"}]}`)
-
-	//nolint:unparam // Success-only mock must retain the original function signature.
-	ociremoteSignedImage = func(name.Reference, ...remote.Option) (oci.SignedImage, error) {
-		return &mockSignedImage{
-			layers: []v1.Layer{
-				&mockLayer{content: dsseContent},
-			},
-		}, nil
-	}
-
 	// Should call OCI 1.1 path, not legacy
 	legacyCalled := false
 	//nolint:unparam // Failure-only mock must retain the original function signature.
@@ -4214,95 +4200,6 @@ func TestDiscoverAttestationsOCI11ReferrersFails(t *testing.T) {
 	if !strings.Contains(err.Error(), "referrers API not supported") {
 		t.Errorf("Expected 'referrers API not supported' error, got: %v", err)
 	}
-}
-
-// Mock types for testing
-type mockSignedImage struct {
-	layers []v1.Layer
-}
-
-func (m *mockSignedImage) Digest() (v1.Hash, error) {
-	return v1.Hash{}, nil
-}
-
-func (m *mockSignedImage) Signatures() (oci.Signatures, error) {
-	return nil, nil
-}
-
-func (m *mockSignedImage) Attestations() (oci.Signatures, error) {
-	return nil, nil
-}
-
-func (m *mockSignedImage) Attachment(name string) (oci.File, error) {
-	return nil, nil
-}
-
-func (m *mockSignedImage) Layers() ([]v1.Layer, error) {
-	return m.layers, nil
-}
-
-func (m *mockSignedImage) ConfigName() (v1.Hash, error) {
-	return v1.Hash{}, nil
-}
-
-func (m *mockSignedImage) ConfigFile() (*v1.ConfigFile, error) {
-	return nil, nil
-}
-
-func (m *mockSignedImage) RawConfigFile() ([]byte, error) {
-	return nil, nil
-}
-
-func (m *mockSignedImage) Manifest() (*v1.Manifest, error) {
-	return nil, nil
-}
-
-func (m *mockSignedImage) RawManifest() ([]byte, error) {
-	return nil, nil
-}
-
-func (m *mockSignedImage) LayerByDigest(hash v1.Hash) (v1.Layer, error) {
-	return nil, nil
-}
-
-func (m *mockSignedImage) LayerByDiffID(hash v1.Hash) (v1.Layer, error) {
-	return nil, nil
-}
-
-func (m *mockSignedImage) MediaType() (v1types.MediaType, error) {
-	return v1types.OCIManifestSchema1, nil
-}
-
-func (m *mockSignedImage) Size() (int64, error) {
-	return 0, nil
-}
-
-type mockLayer struct {
-	content []byte
-}
-
-func (m *mockLayer) Digest() (v1.Hash, error) {
-	return v1.Hash{}, nil
-}
-
-func (m *mockLayer) DiffID() (v1.Hash, error) {
-	return v1.Hash{}, nil
-}
-
-func (m *mockLayer) Compressed() (io.ReadCloser, error) {
-	return io.NopCloser(bytes.NewReader(m.content)), nil
-}
-
-func (m *mockLayer) Uncompressed() (io.ReadCloser, error) {
-	return io.NopCloser(bytes.NewReader(m.content)), nil
-}
-
-func (m *mockLayer) Size() (int64, error) {
-	return int64(len(m.content)), nil
-}
-
-func (m *mockLayer) MediaType() (v1types.MediaType, error) {
-	return v1types.OCILayer, nil
 }
 
 func TestProcessAttestationArtifact(t *testing.T) {

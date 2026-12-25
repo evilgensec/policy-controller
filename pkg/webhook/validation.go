@@ -67,7 +67,6 @@ var cosignVerifyAttestations = cosign.VerifyImageAttestations
 var cosignVerifyAttestation = cosign.VerifyImageAttestation
 var ociremoteResolveDigest = ociremote.ResolveDigest
 var ociremoteReferrers = ociremote.Referrers
-var ociremoteSignedImage = ociremote.SignedImage
 var ociremoteSignatures = ociremote.Signatures
 var testProcessAttestationArtifact = processAttestationArtifact
 
